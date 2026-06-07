@@ -1,0 +1,123 @@
+@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-serif: "Playfair Display", "Lora", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+
+  /* Custom Editorial Theme Colors extracted from design instructions and specs */
+  --color-editorial-slate: #0F172A; /* Rich deep slate/ink */
+  --color-editorial-ink: #0F172A;
+  --color-editorial-cream: #FAF9F6; /* Elegant warm book/editorial off-white */
+  --color-editorial-paper: #FFFFFF;
+  --color-editorial-border: #E2E8F0; /* Clean thin slate border */
+  --color-editorial-accent: #2563EB; /* Royal Editorial Blue accent */
+  --color-editorial-bronze: #9A3412; /* High-luxury secondary highlight */
+  --color-editorial-stone: #F8FAFC; /* Warm grey/stone canvas background */
+}
+
+/* Custom Editorial UTILS for an elegant print-media-like digital look */
+@utility heading-editorial-serif {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #0F172A;
+}
+
+@utility title-editorial {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+@utility text-editorial-secondary {
+  color: #64748B;
+  font-family: var(--font-sans);
+}
+
+@utility card-editorial {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+}
+
+@utility card-editorial-interactive {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px -2px rgba(15, 23, 42, 0.06), 0 2px 4px -1px rgba(15, 23, 42, 0.03);
+    border-color: #CBD5E1;
+  }
+}
+
+@utility badge-editorial-accent {
+  background-color: #EFF6FF;
+  border: 1px solid #DBEAFE;
+  color: #1E40AF;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  font-family: var(--font-sans);
+}
+
+@utility badge-editorial-gold {
+  background-color: #FEF3C7;
+  border: 1px solid #FDE68A;
+  color: #78350F;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  font-family: var(--font-sans);
+}
+
+@utility input-editorial {
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  background-color: #F8FAFC;
+  font-size: 14px;
+
+  &:focus {
+    border-color: #3B82F6;
+    background-color: #FFFFFF;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+  }
+}
+
+@utility button-editorial-primary {
+  background-color: #2563EB;
+  color: #FFFFFF;
+  font-weight: 500;
+  font-size: 14px;
+  border-radius: 8px;
+  transition: all 0.15s ease-in-out;
+
+  &:hover {
+    background-color: #1D4ED8;
+  }
+}
+
+@utility button-editorial-secondary {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  color: #1E293B;
+  font-weight: 500;
+  font-size: 14px;
+  border-radius: 8px;
+  transition: all 0.15s ease-in-out;
+
+  &:hover {
+    background-color: #F8FAFC;
+    border-color: #CBD5E1;
+  }
+}

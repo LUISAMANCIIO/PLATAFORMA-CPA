@@ -1,0 +1,6 @@
+{
+  "name": "Plataforma de Estudos CPA ANBIMA",
+  "description": "Uma plataforma completa para certificação CPA-10 e CPA-20 da ANBIMA, contendo simulados interativos, flashcards estilo Anki, mapas mentais, glossário e assistente de IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

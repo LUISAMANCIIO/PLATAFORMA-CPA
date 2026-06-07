@@ -1,0 +1,29 @@
+[build]
+  command = "npm run build:web"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/ia/pergunta"
+  to = "/.netlify/functions/ia-pergunta"
+  status = 200
+
+[[redirects]]
+  from = "/api/ia/gerar-questao"
+  to = "/.netlify/functions/ia-gerar-questao"
+  status = 200
+
+[[redirects]]
+  from = "/api/ia/gerar-flashcard"
+  to = "/.netlify/functions/ia-gerar-flashcard"
+  status = 200
+
+[[redirects]]
+  from = "/api/ia/gerar-resumo"
+  to = "/.netlify/functions/ia-gerar-resumo"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
