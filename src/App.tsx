@@ -5,7 +5,7 @@
 // @ts-nocheck
 
 import React, { useState, useEffect } from 'react';
-import { UserProgress, Module, Question, Flashcard, GlossaryItem, DomainLevel, SimuladoResultado } from './types';
+import { UserProgress, Module, Question, Flashcard, GlossaryItem, DomainLevel, SimuladoResultado, AppUser } from './types';
 import { cpaModules, cpaQuestions, cpaFlashcards, cpaGlossary } from './data/cpaData';
 
 // Subcomponentes Modulares
@@ -96,6 +96,49 @@ class ScreenErrorBoundary extends React.Component<ScreenErrorBoundaryProps, Scre
 }
 
 const LOCAL_STORAGE_KEY = 'cpa_anbima_expert_progress';
+const USERS_STORAGE_KEY = 'cpa_platform_users';
+const CURRENT_USER_STORAGE_KEY = 'cpa_current_user';
+
+const defaultUsers = (): AppUser[] => ([
+  {
+    id: 'user_admin_default',
+    username: 'admin',
+    password: 'admin',
+    role: 'admin',
+    displayName: 'Administrador',
+    active: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'user_estudante_default',
+    username: 'estudante',
+    password: 'senha123',
+    role: 'estudante',
+    displayName: 'Estudante CPA',
+    active: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  }
+]);
+
+const normalizeUsers = (savedUsers: AppUser[] | null | undefined): AppUser[] => {
+  if (!Array.isArray(savedUsers) || savedUsers.length === 0) {
+    return defaultUsers();
+  }
+
+  const normalized = savedUsers
+    .filter((user) => user && typeof user.username === 'string' && typeof user.password === 'string')
+    .map((user) => ({
+      ...user,
+      displayName: user.displayName || user.username,
+      role: user.role === 'admin' ? 'admin' : 'estudante',
+      active: user.active !== false,
+      updatedAt: user.updatedAt || new Date().toISOString()
+    }));
+
+  return normalized.length > 0 ? normalized : defaultUsers();
+};
 const defaultProgress = (): UserProgress => ({
   nome: 'Estudante CPA',
   streak: 0,
@@ -181,6 +224,31 @@ export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     return localStorage.getItem('cpa_is_logged_in') === 'true';
   });
+  const [users, setUsers] = useState<AppUser[]>(() => {
+    const savedUsers = localStorage.getItem(USERS_STORAGE_KEY);
+
+    if (!savedUsers) {
+      return defaultUsers();
+    }
+
+    try {
+      return normalizeUsers(JSON.parse(savedUsers));
+    } catch (error) {
+      console.error('Falha ao carregar usuários salvos. Restaurando padrão.', error);
+      return defaultUsers();
+    }
+  });
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(() => {
+    const savedUser = localStorage.getItem(CURRENT_USER_STORAGE_KEY);
+    if (!savedUser) return null;
+
+    try {
+      return JSON.parse(savedUser);
+    } catch (error) {
+      console.error('Falha ao restaurar o usuário autenticado.', error);
+      return null;
+    }
+  });
   const [userRole, setUserRole] = useState<'admin' | 'estudante'>(() => {
     return (localStorage.getItem('cpa_user_role') as 'admin' | 'estudante') || 'admin';
   });
@@ -199,6 +267,8 @@ export default function App() {
 
   // Carregar progresso do localStorage de início fiduciário com v2 de limpeza forçada
   useEffect(() => {
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(normalizeUsers(users)));
+
     if (localStorage.getItem('cpa_clean_progress_v3') !== 'true') {
       localStorage.removeItem(LOCAL_STORAGE_KEY);
       localStorage.removeItem('cpa_extra_questions');
@@ -234,22 +304,64 @@ export default function App() {
       setFlashcards([...cpaFlashcards, ...extraFlashcards]);
       localStorage.setItem('cpa_extra_flashcards', JSON.stringify(extraFlashcards));
     }
+
+    if (currentUser) {
+      const refreshedCurrentUser = normalizeUsers(users).find((item) => item.id === currentUser.id) || null;
+      setCurrentUser(refreshedCurrentUser);
+      if (refreshedCurrentUser) {
+        localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(refreshedCurrentUser));
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    const normalizedUsers = normalizeUsers(users);
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(normalizedUsers));
+
+    if (!currentUser) return;
+
+    const refreshedCurrentUser = normalizedUsers.find((item) => item.id === currentUser.id) || null;
+
+    if (!refreshedCurrentUser || refreshedCurrentUser.active === false) {
+      setCurrentUser(null);
+      setIsLoggedIn(false);
+      localStorage.removeItem('cpa_is_logged_in');
+      localStorage.removeItem('cpa_user_role');
+      localStorage.removeItem(CURRENT_USER_STORAGE_KEY);
+      return;
+    }
+
+    setCurrentUser(refreshedCurrentUser);
+    setUserRole(refreshedCurrentUser.role);
+    localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(refreshedCurrentUser));
+  }, [users]);
+
+  useEffect(() => {
+    if (!currentUser || !isLoggedIn) return;
+
+    setProgress((prev) => {
+      const nextProgress = { ...prev, nome: currentUser.displayName || prev.nome };
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(nextProgress));
+      return nextProgress;
+    });
+  }, [currentUser, isLoggedIn]);
 
   // Render checks must happen after all hook declarations
   if (!isLoggedIn) {
     return (
       <Login 
-        onLogin={(username) => {
+        users={users}
+        onLogin={(user) => {
           setIsLoggedIn(true);
-          const role = username === 'admin' ? 'admin' : 'estudante';
-          setUserRole(role);
+          setCurrentUser(user);
+          setUserRole(user.role);
           localStorage.setItem('cpa_is_logged_in', 'true');
-          localStorage.setItem('cpa_user_role', role);
+          localStorage.setItem('cpa_user_role', user.role);
+          localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(user));
           
-          if (role === 'estudante') {
+          if (user.role === 'estudante') {
             setProgress(prev => {
-              const updated = { ...prev, nome: 'Estudante CPA' };
+              const updated = { ...prev, nome: user.displayName || 'Estudante CPA' };
               localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
               return updated;
             });
@@ -257,7 +369,7 @@ export default function App() {
             setActiveTab('dashboard');
           } else {
             setProgress(prev => {
-              const updated = { ...prev, nome: 'Administrador' };
+              const updated = { ...prev, nome: user.displayName || 'Administrador' };
               localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
               return updated;
             });
@@ -389,6 +501,63 @@ export default function App() {
     setGlossary(nextList);
   };
 
+  const handleCreateUser = (payload: { username: string; password: string; role: 'admin' | 'estudante'; displayName: string }) => {
+    const normalizedUsername = payload.username.trim().toLowerCase();
+
+    if (users.some((item) => item.username.toLowerCase() === normalizedUsername)) {
+      throw new Error('Já existe um usuário com esse login.');
+    }
+
+    const newUser: AppUser = {
+      id: `user_${Date.now()}`,
+      username: normalizedUsername,
+      password: payload.password,
+      role: payload.role,
+      displayName: payload.displayName.trim() || payload.username.trim(),
+      active: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    setUsers((prev) => [...prev, newUser]);
+  };
+
+  const handleUpdateUser = (userId: string, updates: Partial<AppUser>) => {
+    setUsers((prev) => {
+      const nextUsers = prev.map((item) => {
+        if (item.id !== userId) return item;
+
+        return {
+          ...item,
+          ...updates,
+          username: updates.username ? updates.username.trim().toLowerCase() : item.username,
+          displayName: updates.displayName ? updates.displayName.trim() : item.displayName,
+          updatedAt: new Date().toISOString()
+        };
+      });
+
+      const duplicateUsername = nextUsers.filter((item) => item.username === (updates.username || '').trim().toLowerCase()).length > 1;
+      if (updates.username && duplicateUsername) {
+        throw new Error('Esse login já está sendo usado por outro usuário.');
+      }
+
+      return nextUsers;
+    });
+  };
+
+  const handleDeleteUser = (userId: string) => {
+    const userToDelete = users.find((item) => item.id === userId);
+    if (!userToDelete) return;
+
+    const adminCount = users.filter((item) => item.role === 'admin' && item.active !== false).length;
+
+    if (userToDelete.role === 'admin' && adminCount <= 1) {
+      throw new Error('É necessário manter pelo menos um usuário administrador ativo.');
+    }
+
+    setUsers((prev) => prev.filter((item) => item.id !== userId));
+  };
+
   // Renderizador principal das abas
   const renderActiveScreen = () => {
     switch (activeTab) {
@@ -412,7 +581,7 @@ export default function App() {
         if (userRole !== 'admin') {
           return <Dashboard progress={progress} modules={cpaModules} questions={questions} onNavigate={setActiveTab} />;
         }
-        return <Admin onAddNewGeneratedQuestion={handleAddNewGeneratedQuestion} onAddCustomFlashcard={handleAddCustomFlashcard} onAddNewGlossaryItem={handleAddNewGlossaryItem} />;
+        return <Admin currentUser={currentUser} users={users} onCreateUser={handleCreateUser} onUpdateUser={handleUpdateUser} onDeleteUser={handleDeleteUser} onAddNewGeneratedQuestion={handleAddNewGeneratedQuestion} onAddCustomFlashcard={handleAddCustomFlashcard} onAddNewGlossaryItem={handleAddNewGlossaryItem} />;
       default:
         return <Dashboard progress={progress} modules={cpaModules} questions={questions} onNavigate={setActiveTab} />;
     }
@@ -490,8 +659,10 @@ export default function App() {
             id="logout-button-sidebar"
             onClick={() => {
               setIsLoggedIn(false);
+              setCurrentUser(null);
               localStorage.removeItem('cpa_is_logged_in');
               localStorage.removeItem('cpa_user_role');
+              localStorage.removeItem(CURRENT_USER_STORAGE_KEY);
             }}
             title="Sair da Conta"
             className="p-2 hover:bg-slate-905 hover:text-red-400 text-slate-550 rounded-xl transition-all cursor-pointer outline-none border border-transparent hover:border-red-950/20"
@@ -613,8 +784,10 @@ export default function App() {
                   id="logout-button-mobile"
                   onClick={() => {
                     setIsLoggedIn(false);
+                    setCurrentUser(null);
                     localStorage.removeItem('cpa_is_logged_in');
                     localStorage.removeItem('cpa_user_role');
+                    localStorage.removeItem(CURRENT_USER_STORAGE_KEY);
                     setMobileMenuOpen(false);
                   }}
                   className="flex items-center gap-2 font-mono text-[10px] uppercase font-bold text-red-500 hover:text-red-400 transition-colors cursor-pointer outline-none"

@@ -5,12 +5,14 @@
 
 import React, { useState } from 'react';
 import { Lock, User, ShieldAlert, ArrowRight, BookOpen, Eye, EyeOff } from 'lucide-react';
+import { AppUser } from '../types';
 
 interface LoginProps {
-  onLogin: (username: string) => void;
+  users: AppUser[];
+  onLogin: (user: AppUser) => void;
 }
 
-export default function Login({ onLogin }: LoginProps) {
+export default function Login({ users, onLogin }: LoginProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -38,10 +40,12 @@ export default function Login({ onLogin }: LoginProps) {
     // Simulate a brief authenticating delay for premium look-and-feel
     setTimeout(() => {
       const normalizedUser = username.toLowerCase().trim();
-      if (normalizedUser === 'admin' && password === 'admin') {
-        onLogin('admin');
-      } else if (normalizedUser === 'estudante' && password === 'senha123') {
-        onLogin('estudante');
+      const matchedUser = users.find((item) => {
+        return item.username.toLowerCase() === normalizedUser && item.password === password && item.active !== false;
+      });
+
+      if (matchedUser) {
+        onLogin(matchedUser);
       } else {
         setError('Usuário ou senha incorretos. Verifique suas credenciais de acesso.');
         setIsLoading(false);
@@ -198,4 +202,3 @@ export default function Login({ onLogin }: LoginProps) {
     </div>
   );
 }
-

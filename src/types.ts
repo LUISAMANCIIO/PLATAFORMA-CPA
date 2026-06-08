@@ -72,6 +72,17 @@ export interface SimuladoResultado {
   rate: number;
 }
 
+export interface AppUser {
+  id: string;
+  username: string;
+  password: string;
+  role: 'admin' | 'estudante';
+  displayName: string;
+  active?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface UserProgress {
   nome: string;
   streak: number;
