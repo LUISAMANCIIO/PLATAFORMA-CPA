@@ -75,6 +75,7 @@ export interface SimuladoResultado {
 export interface AppUser {
   id: string;
   username: string;
+  email?: string;
   password: string;
   role: 'admin' | 'estudante';
   displayName: string;

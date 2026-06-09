@@ -24,9 +24,9 @@ import {
 interface AdminProps {
   currentUser: AppUser | null;
   users: AppUser[];
-  onCreateUser: (payload: { username: string; password: string; role: 'admin' | 'estudante'; displayName: string }) => void;
-  onUpdateUser: (userId: string, updates: Partial<AppUser>) => void;
-  onDeleteUser: (userId: string) => void;
+  onCreateUser: (payload: { username: string; password: string; role: 'admin' | 'estudante'; displayName: string }) => Promise<void> | void;
+  onUpdateUser: (userId: string, updates: Partial<AppUser>) => Promise<void> | void;
+  onDeleteUser: (userId: string) => Promise<void> | void;
   onAddNewGeneratedQuestion: (newQ: Question) => void;
   onAddCustomFlashcard: (fc: { pergunta: string; resposta: string; modulo: number }) => void;
   onAddNewGlossaryItem: (item: GlossaryItem) => void;
@@ -94,7 +94,7 @@ export default function Admin({
     setEditingRole(user.role);
   };
 
-  const handleCreateUserSubmit = (e: React.FormEvent) => {
+  const handleCreateUserSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!newUserName.trim() || !newUserPassword.trim() || !newUserDisplayName.trim()) {
@@ -103,7 +103,7 @@ export default function Admin({
     }
 
     try {
-      onCreateUser({
+      await onCreateUser({
         username: newUserName,
         password: newUserPassword,
         role: newUserRole,
@@ -120,7 +120,7 @@ export default function Admin({
     }
   };
 
-  const handleSaveUserEdit = (e: React.FormEvent) => {
+  const handleSaveUserEdit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!editingUserId || !editingDisplayName.trim() || !editingPassword.trim()) {
@@ -129,7 +129,7 @@ export default function Admin({
     }
 
     try {
-      onUpdateUser(editingUserId, {
+      await onUpdateUser(editingUserId, {
         displayName: editingDisplayName,
         password: editingPassword,
         role: editingRole
@@ -144,9 +144,9 @@ export default function Admin({
     }
   };
 
-  const handleDeleteManagedUser = (user: AppUser) => {
+  const handleDeleteManagedUser = async (user: AppUser) => {
     try {
-      onDeleteUser(user.id);
+      await onDeleteUser(user.id);
 
       if (editingUserId === user.id) {
         setEditingUserId(null);
@@ -444,6 +444,9 @@ export default function Admin({
                           )}
                         </div>
                         <p className="text-slate-500 font-mono">@{user.username}</p>
+                        {user.email && (
+                          <p className="text-slate-400 font-mono text-[10px]">{user.email}</p>
+                        )}
                       </div>
 
                       <div className="flex gap-2 flex-wrap">
